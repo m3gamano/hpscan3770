@@ -7,6 +7,11 @@ there. HP's own scan engine, `hpgt3770.dll`, which the 2006 HP driver installs, 
 channel, up to 1200 dpi across and 2400 dpi along. `hpscan` calls that engine directly through its COM
 interface (`hpgt3770.scanner`, interface `IScanner`, described by the type library inside the DLL).
 
+Two parts:
+
+- `hpscan.exe`: command-line scanner (below).
+- A 64-bit **TWAIN driver**, listed as "HP Scanjet 3770 (hpscan)" in TWAIN apps (NAPS2, GIMP, IrfanView ...): [docs/twain.md](docs/twain.md).
+
 ## Requirements
 
 - The HP driver (`hpgt3770.inf`, provider Hewlett-Packard, 8.0.0.0) installed and the scanner plugged in.
@@ -16,7 +21,7 @@ interface (`hpgt3770.scanner`, interface `IScanner`, described by the type libra
 ## Build
 
 ```
-build.cmd        -> bin\hpscan.exe
+build.cmd        -> bin\hpscan.exe, bin\twain\
 ```
 
 ## Use
@@ -60,7 +65,7 @@ and how many distinct values it holds, and writes an 8-bit preview.
 | 1200 x 2400 dpi, 48-bit, 25 x 25 mm | 1180 x 2360 px, sharp, 33 s; about 42,000 distinct values |
 | 300 dpi, 24-bit | correct |
 
-150 dpi is not verified: a 150 dpi scan crashed HP's engine once (scanner needed a replug).
+The TWAIN source offers only 100, 200, 300, 600, 1200 and 1200 x 2400 dpi (X x Y); 150 dpi is not verified: a 150 dpi scan crashed HP's engine once (scanner needed a replug).
 Not done yet: the transparency adapter (film) in the lid, gray mode, whole-page scans at 1200 x 2400.
 
 ## Notes on HP's engine
