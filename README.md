@@ -7,10 +7,11 @@ there. HP's own scan engine, `hpgt3770.dll`, which the 2006 HP driver installs, 
 channel, up to 1200 dpi across and 2400 dpi along. `hpscan` calls that engine directly through its COM
 interface (`hpgt3770.scanner`, interface `IScanner`, described by the type library inside the DLL).
 
-Two parts:
+Three parts:
 
 - `hpscan.exe`: command-line scanner (below).
 - A 64-bit **TWAIN driver**, listed as "HP Scanjet 3770 (hpscan)" in TWAIN apps (NAPS2, GIMP, IrfanView ...): [docs/twain.md](docs/twain.md).
+- **HpScan3770.exe**: the scanner app. A "Scan" tab (preview with area selection, settings, Scan and Copy) and a "Config" tab (the scanner's Scan, Copy and HP Instant Share buttons, Windows setup), and the handler Windows runs when a button is pressed: [docs/app.md](docs/app.md).
 
 ## Requirements
 
@@ -21,7 +22,7 @@ Two parts:
 ## Build
 
 ```
-build.cmd        -> bin\hpscan.exe, bin\twain\
+build.cmd        -> bin\hpscan.exe, bin\HpScan3770.exe, bin\twain\
 ```
 
 ## Use
@@ -57,6 +58,11 @@ hpscan doc.tif --xdpi 300 --ydpi 300 --bits 8
 `tools/tifcheck.py OUT.tif [preview.png]` (Python, standard library only) prints a scan's size, byte order
 and how many distinct values it holds, and writes an 8-bit preview.
 
+## Scanner app and buttons
+
+Run `bin\HpScan3770.exe`. The Scan tab scans or copies right away. On the Config tab choose an action for each hardware button (scan to file, scan and print, open the app, run a command; the Scan button defaults to scan to file) and click Register (asks for admin rights once). Details: [docs/app.md](docs/app.md).
+
+
 ## What was verified (2026-12-11)
 
 | Scan | Result |
@@ -65,7 +71,7 @@ and how many distinct values it holds, and writes an 8-bit preview.
 | 1200 x 2400 dpi, 48-bit, 25 x 25 mm | 1180 x 2360 px, sharp, 33 s; about 42,000 distinct values |
 | 300 dpi, 24-bit | correct |
 
-The TWAIN source offers only 100, 200, 300, 600, 1200 and 1200 x 2400 dpi (X x Y); 150 dpi is not verified: a 150 dpi scan crashed HP's engine once (scanner needed a replug).
+The app and TWAIN source offer only 100, 200, 300, 600, 1200 and 1200 x 2400 dpi (X x Y); 150 dpi is not verified: a 150 dpi scan crashed HP's engine once (scanner needed a replug).
 Not done yet: the transparency adapter (film) in the lid, gray mode, whole-page scans at 1200 x 2400.
 
 ## Notes on HP's engine
