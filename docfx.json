@@ -1,0 +1,108 @@
+{
+  "metadata": [
+    {
+      "src": [
+        {
+          "src": "bin",
+          "files": [
+            "hpscan.exe"
+          ]
+        }
+      ],
+      "dest": "obj/api-cli"
+    },
+    {
+      "src": [
+        {
+          "src": "bin",
+          "files": [
+            "HpScan3770.exe"
+          ]
+        }
+      ],
+      "dest": "obj/api-app"
+    },
+    {
+      "src": [
+        {
+          "src": "bin",
+          "files": [
+            "twain/HpScan3770.Core.dll"
+          ]
+        }
+      ],
+      "dest": "obj/api-twain",
+      "filter": "docfx-filter.yml"
+    },
+    {
+      "src": [
+        {
+          "src": "bin",
+          "files": [
+            "msi/makemsi.exe"
+          ]
+        }
+      ],
+      "dest": "obj/api-msi",
+      "includePrivateMembers": true
+    }
+  ],
+  "build": {
+    "content": [
+      {
+        "files": [
+          "*.yml"
+        ],
+        "exclude": [
+          "toc.yml"
+        ],
+        "src": "obj/api-cli",
+        "dest": "api"
+      },
+      {
+        "files": [
+          "*.yml"
+        ],
+        "exclude": [
+          "toc.yml"
+        ],
+        "src": "obj/api-app",
+        "dest": "api"
+      },
+      {
+        "files": [
+          "*.yml"
+        ],
+        "exclude": [
+          "toc.yml"
+        ],
+        "src": "obj/api-twain",
+        "dest": "api"
+      },
+      {
+        "files": [
+          "*.yml"
+        ],
+        "exclude": [
+          "toc.yml"
+        ],
+        "src": "obj/api-msi",
+        "dest": "api"
+      },
+      {
+        "files": [
+          "README.md",
+          "docs/*.md",
+          "index.md",
+          "toc.yml",
+          "api/index.md",
+          "api/toc.yml"
+        ]
+      }
+    ],
+    "output": "_site",
+    "globalMetadata": {
+      "_appTitle": "HpScan3770"
+    }
+  }
+}

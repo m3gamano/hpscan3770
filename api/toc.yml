@@ -1,0 +1,10 @@
+- name: HpScanCli
+  uid: HpScanCli
+- name: HpScanApp
+  uid: HpScanApp
+- name: HpCommon
+  uid: HpCommon
+- name: HpTwain
+  uid: HpTwain
+- name: MakeMsi
+  uid: MakeMsi

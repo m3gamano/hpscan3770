@@ -1,3 +1,8 @@
 bin/
 *.tif
 *.png
+
+
+# DocFX output and intermediates
+_site/
+obj/

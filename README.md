@@ -74,6 +74,21 @@ msiexec /x bin\HpScan3770.msi /l*v uninstall.log
 
 Install re-points any existing button registrations to the installed app. Uninstall removes the button registrations, the "open on connect" autostart entry and the files. A newer version installed over an older one replaces it. Settings in `%APPDATA%` are kept.
 
+## Documentation
+
+- [docs/app.md](docs/app.md): the scanner app and its buttons.
+- [docs/twain.md](docs/twain.md): the TWAIN data source.
+- API reference: generated from the XML doc comments (see below).
+
+The API reference is built with [DocFX](https://dotnet.github.io/docfx/) (`dotnet tool install -g docfx`) from the built assemblies and their XML docs, so run `build.cmd` first (it runs DocFX too when installed). By hand:
+
+```
+docfx docfx.json            # writes the site to _site\
+docfx docfx.json --serve    # builds and serves it at http://localhost:8080
+```
+
+`_site\` and `obj\` are git-ignored.
+
 ## What was verified (2026-12-11)
 
 | Scan | Result |

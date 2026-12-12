@@ -12,4 +12,9 @@ echo Built bin\hpscan.exe
 if exist src\twain\build.cmd ( call src\twain\build.cmd || exit /b 1 )
 if exist src\app\build.cmd ( call src\app\build.cmd || exit /b 1 )
 if exist src\msi\build.cmd ( call src\msi\build.cmd || exit /b 1 )
+rem API docs with DocFX (dotnet tool install -g docfx); skipped when it is not installed, never fails the build.
+set "DOCFX="
+where docfx >nul 2>nul && set "DOCFX=docfx"
+if not defined DOCFX if exist "%USERPROFILE%\.dotnet\tools\docfx.exe" set "DOCFX=%USERPROFILE%\.dotnet\tools\docfx.exe"
+if defined DOCFX ( "%DOCFX%" docfx.json --logLevel warning || echo DocFX failed, docs not built ) else echo DocFX not installed, skipping docs
 exit /b 0
