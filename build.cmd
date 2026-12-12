@@ -11,4 +11,5 @@ if not exist bin mkdir bin
 echo Built bin\hpscan.exe
 if exist src\twain\build.cmd ( call src\twain\build.cmd || exit /b 1 )
 if exist src\app\build.cmd ( call src\app\build.cmd || exit /b 1 )
+if exist src\msi\build.cmd ( call src\msi\build.cmd || exit /b 1 )
 exit /b 0

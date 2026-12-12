@@ -63,6 +63,17 @@ and how many distinct values it holds, and writes an 8-bit preview.
 Run `bin\HpScan3770.exe`. The Scan tab scans or copies right away. On the Config tab choose an action for each hardware button (scan to file, scan and print, open the app, run a command; the Scan button defaults to scan to file) and click Register (asks for admin rights once). Details: [docs/app.md](docs/app.md).
 
 
+### Installer (MSI)
+
+The build also writes `bin\HpScan3770.msi` (per-machine, x64; version in `src\version.txt`, written with msi.dll and makecab, no extra tools). It installs the app and `hpscan.exe` to `C:\Program Files\HP Scanjet 3770\`, the 64-bit TWAIN source to `C:\Windows\twain_64\HpScan3770\`, and a Start menu shortcut.
+
+```
+msiexec /i bin\HpScan3770.msi /l*v install.log     (from an elevated prompt, or accept the UAC prompt)
+msiexec /x bin\HpScan3770.msi /l*v uninstall.log
+```
+
+Install re-points any existing button registrations to the installed app. Uninstall removes the button registrations, the "open on connect" autostart entry and the files. A newer version installed over an older one replaces it. Settings in `%APPDATA%` are kept.
+
 ## What was verified (2026-12-11)
 
 | Scan | Result |
