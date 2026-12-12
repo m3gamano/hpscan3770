@@ -103,6 +103,13 @@
     "output": "_site",
     "globalMetadata": {
       "_appTitle": "HpScan3770"
-    }
+    },
+    "resource": [
+      {
+        "files": [
+          "docs/images/**"
+        ]
+      }
+    ]
   }
 }

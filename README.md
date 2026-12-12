@@ -62,6 +62,10 @@ and how many distinct values it holds, and writes an 8-bit preview.
 
 Run `bin\HpScan3770.exe`. The Scan tab scans or copies right away. On the Config tab choose an action for each hardware button (scan to file, scan and print, open the app, run a command; the Scan button defaults to scan to file) and click Register (asks for admin rights once). Details: [docs/app.md](docs/app.md).
 
+| Scan tab | Config tab |
+|---|---|
+| ![Scan tab: preview with area selection, resolution, colour, output and copy settings](docs/images/app-scan.png) | ![Config tab: actions for the three scanner buttons, Windows setup and TWAIN driver](docs/images/app-config.png) |
+
 
 ### Installer (MSI)
 

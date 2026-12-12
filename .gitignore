@@ -6,3 +6,4 @@ bin/
 # DocFX output and intermediates
 _site/
 obj/
+!docs/images/*.png
