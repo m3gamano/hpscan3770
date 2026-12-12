@@ -10,9 +10,11 @@ Parameters: the device is "/StiDevice:<id>" (as Windows passes it) or a raw id; 
 id is used. -Shortcut is a SendKeys code (^ = Ctrl, % = Alt, + = Shift; default ^{ENTER} = Ctrl+Enter).
 Log: %LOCALAPPDATA%\hpscan\naps2-scan.log
 #>
+# No positional binding: the device id arrives as a bare argument and must never end up in -Shortcut.
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string] $Shortcut = '^{ENTER}',
-    [Parameter(ValueFromRemainingArguments)] $Device
+    [Parameter(ValueFromRemainingArguments = $true)] $Device
 )
 
 # NAPS2 9 (classic install); 8.6.1 crashed after every PDF export or scan on this PC (internal .NET error).
