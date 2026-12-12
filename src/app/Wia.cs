@@ -312,57 +312,139 @@ namespace HpScanApp
             }
         }
 
-        /// <summary>Points the existing registrations at this exe; which buttons are registered stays as it is.</summary>
-        /// <returns>0 = done, 1 = failed.</returns>
-        public static int Retarget()
+        /// <summary>
+        /// Registry only (no WIA, no scanner needed, no user settings): in every scanner device instance that has the three
+        /// button events, leaves exactly one handler of this exe per button and makes it the event's DefaultHandler.
+        /// </summary>
+        /// <returns>0 = done (also when no device instance exists yet), 1 = failed.</returns>
+        public static int InstallHandlers()
         {
             try
             {
                 string exe = Application.ExecutablePath;
-                Dictionary<string, string> seen = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                int count = EachOurs(delegate(RegistryKey eventKey, string handlerName, string cmdline)
+                int devices = 0;
+                using (RegistryKey deviceClass = Root.OpenSubKey(ScannerClass))
                 {
-                    int at = cmdline.IndexOf("--event ", StringComparison.OrdinalIgnoreCase);
-                    if (at < 0)
+                    if (deviceClass != null)
                     {
-                        return;
-                    }
-
-                    string button = cmdline.Substring(at + EventArgLength).Trim().Split(' ')[0].ToLowerInvariant();
-                    if (Array.IndexOf(Settings.Buttons, button) < 0)
-                    {
-                        return;
-                    }
-
-                    // A second registration of ours for the same button: drop it.
-                    string kept;
-                    if (seen.TryGetValue(eventKey.Name + "|" + button, out kept))
-                    {
-                        // If the duplicate was the default, the kept one takes over (not "Internal", which would show the prompt).
-                        DeleteHandler(eventKey, handlerName, kept);
-                        return;
-                    }
-
-                    seen[eventKey.Name + "|" + button] = handlerName;
-
-                    using (RegistryKey handler = eventKey.OpenSubKey(handlerName, true))
-                    {
-                        handler.SetValue("Cmdline", "\"" + exe + "\" --event " + button);
-                        string icon = handler.GetValue("Icon") as string;
-                        if (icon != null && IsOurs(icon))
+                        foreach (string device in deviceClass.GetSubKeyNames())
                         {
-                            handler.SetValue("Icon", exe + ",0");
+                            if (InstallHandlersFor(ScannerClass + "\\" + device + "\\Events", exe))
+                            {
+                                devices++;
+                            }
                         }
                     }
-                });
-                Log.Write("retarget: " + count + " registration(s) -> " + exe);
+                }
+
+                Log.Write(devices > 0
+                    ? "install-handlers: " + devices + " device instance(s) -> " + exe
+                    : "install-handlers: no scanner device instance with button events found (driver not installed yet); nothing to do");
                 return 0;
             }
             catch (Exception e)
             {
-                Log.Write("retarget failed: " + e.Message);
+                Log.Write("install-handlers failed: " + e.Message);
                 return 1;
             }
+        }
+
+        private static bool InstallHandlersFor(string eventsPath, string exe)
+        {
+            using (RegistryKey events = Root.OpenSubKey(eventsPath))
+            {
+                if (events == null)
+                {
+                    return false;
+                }
+
+                Dictionary<string, string> eventKeys = new Dictionary<string, string>();
+                foreach (string name in events.GetSubKeyNames())
+                {
+                    using (RegistryKey eventKey = events.OpenSubKey(name))
+                    {
+                        string guid = eventKey == null ? null : eventKey.GetValue("GUID") as string;
+                        foreach (string button in Settings.Buttons)
+                        {
+                            if (guid != null && string.Equals(guid, Events[button], StringComparison.OrdinalIgnoreCase))
+                            {
+                                eventKeys[button] = name;
+                            }
+                        }
+                    }
+                }
+
+                if (eventKeys.Count != Settings.Buttons.Length)
+                {
+                    return false;
+                }
+
+                foreach (string button in Settings.Buttons)
+                {
+                    using (RegistryKey eventKey = Root.OpenSubKey(eventsPath + "\\" + eventKeys[button], true))
+                    {
+                        InstallHandler(eventKey, button, exe);
+                    }
+                }
+
+                return true;
+            }
+        }
+
+        private static void InstallHandler(RegistryKey eventKey, string button, string exe)
+        {
+            string wanted = "\"" + exe + "\" --event " + button;
+            string kept = null;
+            List<string> extra = new List<string>();
+            foreach (string handlerName in eventKey.GetSubKeyNames())
+            {
+                string cmd;
+                using (RegistryKey handler = eventKey.OpenSubKey(handlerName))
+                {
+                    cmd = handler == null ? "" : handler.GetValue("Cmdline") as string ?? "";
+                }
+
+                if (!IsOurs(cmd) || cmd.IndexOf("--event " + button, StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    continue;
+                }
+
+                if (kept == null)
+                {
+                    kept = handlerName;
+                }
+                else if (string.Equals(cmd, wanted, StringComparison.OrdinalIgnoreCase))
+                {
+                    extra.Add(kept);
+                    kept = handlerName;
+                }
+                else
+                {
+                    extra.Add(handlerName);
+                }
+            }
+
+            if (kept == null)
+            {
+                kept = "{" + Guid.NewGuid().ToString().ToUpperInvariant() + "}";
+                Log.Write("install-handlers: new " + button + " handler " + kept + " in " + eventKey.Name);
+            }
+
+            using (RegistryKey handler = eventKey.CreateSubKey(kept))
+            {
+                handler.SetValue("Name", "HP Scanjet 3770 " + Titles[button]);
+                handler.SetValue("Desc", "HP Scanjet 3770 app: " + Titles[button] + " button");
+                handler.SetValue("Cmdline", wanted);
+                handler.SetValue("Icon", exe + ",0");
+            }
+
+            foreach (string name in extra)
+            {
+                DeleteHandler(eventKey, name, kept);
+                Log.Write("install-handlers: removed duplicate " + button + " handler " + name);
+            }
+
+            MakeDefault(eventKey, kept);
         }
 
         // ---- TWAIN driver ----

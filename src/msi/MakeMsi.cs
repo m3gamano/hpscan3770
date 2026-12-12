@@ -310,9 +310,9 @@ namespace MakeMsi
                 "F_HpScan3770_exe", "--unregister-all");
 
             // Deferred, SYSTEM.
-            d.Insert("CustomAction", columns, "Retarget",
+            d.Insert("CustomAction", columns, "InstallHandlers",
                 ExeFromFile + msidbCustomActionTypeContinue + msidbCustomActionTypeInScript + msidbCustomActionTypeNoImpersonate,
-                "F_HpScan3770_exe", "--retarget");
+                "F_HpScan3770_exe", "--install-handlers");
 
             // Immediate, async, as the user.
             d.Insert("CustomAction", columns, "SyncUser", ExeFromFile + msidbCustomActionTypeContinue + msidbCustomActionTypeAsync,
@@ -333,7 +333,7 @@ namespace MakeMsi
             //   1350 StopWatcher: before InstallValidate, so the running watcher no longer holds the files when files-in-use is checked.
             //   1450 CleanupUser: uninstall only, in the user context before the script starts.
             //   3400 UnregisterAll: uninstall only, deferred, before RemoveFiles so the exe still exists.
-            //   4100 Retarget: deferred, after InstallFiles (needs the new exe); not on uninstall.
+            //   4100 InstallHandlers: deferred, after InstallFiles (needs the new exe), registry only: one handler per button in each device instance; not on uninstall.
             //   6650 SyncUser / 6660 LaunchApp: after InstallFinalize, user context. UILevel 3 and above = basic or full UI
             //   (LaunchApp opens the app only then); silent installs (UILevel < 3) only sync autostart.
             InsertSequence(d, "InstallExecuteSequence",
@@ -355,7 +355,7 @@ namespace MakeMsi
                 new object[] { "RemoveFolders", null, 3600 },
                 new object[] { "CreateFolders", null, 3700 },
                 new object[] { "InstallFiles", null, 4000 },
-                new object[] { "Retarget", "REMOVE<>\"ALL\"", 4100 },
+                new object[] { "InstallHandlers", "REMOVE<>\"ALL\"", 4100 },
                 new object[] { "CreateShortcuts", null, 4500 },
                 new object[] { "RegisterProduct", null, 6100 },
                 new object[] { "PublishFeatures", null, 6300 },
@@ -583,7 +583,7 @@ namespace MakeMsi
                     errors.Add("standard action order");
                 }
 
-                if (!(seqs["UnregisterAll"] < seqs["RemoveFiles"] && seqs["Retarget"] > seqs["InstallFiles"] && seqs["Retarget"] < seqs["InstallFinalize"]))
+                if (!(seqs["UnregisterAll"] < seqs["RemoveFiles"] && seqs["InstallHandlers"] > seqs["InstallFiles"] && seqs["InstallHandlers"] < seqs["InstallFinalize"]))
                 {
                     errors.Add("CA order");
                 }

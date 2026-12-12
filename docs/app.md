@@ -9,7 +9,7 @@
 | `--register` / `--unregister` | WIA persistent events for the buttons (needs admin; the Config tab starts it via runas). Registering also sets the event key's `DefaultHandler` to this app's handler, so Windows does not ask which program to run; unregistering puts back the driver's "Internal" handler (or removes the value) |
 | `--watch` | Per-user background watcher: opens (or raises) the app when the scanner is plugged in (USB `VID_03F0&PID_2505`). Exits at once if "Open this app when the scanner is connected" is off |
 | `--cleanup` | Removes the autostart value and stops the watcher |
-| `--unregister-all` / `--retarget` | Installer helpers (admin): remove every button registration of this app / point the existing ones at this exe |
+| `--unregister-all` / `--install-handlers` | Installer helpers (admin, registry only, scanner not needed): remove every button registration of this app / in each scanner device instance leave one handler of this exe per button and make it the event's default (independent of the settings) |
 | `--convert in.tif out.png\|jpg\|pdf` | Test helper (8 bit) |
 
 ## Scan tab
@@ -35,4 +35,4 @@ Everything needed to scan:
 
 ## MSI installer
 
-`bin\HpScan3770.msi` is built by `src\msi` (`makemsi.exe`, msi.dll P/Invoke plus makecab; `makemsi --check x.msi` runs a table self-check, `--dump x.msi Table` prints a table). Install runs `HpScan3770.exe --retarget` (deferred, SYSTEM) to re-point existing registrations and then opens the app as the user (which creates the autostart value); a silent install (`/qn`) runs `--sync` instead, without a window. Uninstall runs `--unregister-all` (SYSTEM) and `--cleanup` (user). `--stop-watcher` runs first so the files are not locked.
+`bin\HpScan3770.msi` is built by `src\msi` (`makemsi.exe`, msi.dll P/Invoke plus makecab; `makemsi --check x.msi` runs a table self-check, `--dump x.msi Table` prints a table). Install runs `HpScan3770.exe --install-handlers` (deferred, SYSTEM) to set up the button handlers and then opens the app as the user (which creates the autostart value); a silent install (`/qn`) runs `--sync` instead, without a window. Uninstall runs `--unregister-all` (SYSTEM) and `--cleanup` (user). `--stop-watcher` runs first so the files are not locked.

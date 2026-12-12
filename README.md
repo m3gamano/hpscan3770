@@ -76,7 +76,7 @@ msiexec /i bin\HpScan3770.msi /l*v install.log     (from an elevated prompt, or 
 msiexec /x bin\HpScan3770.msi /l*v uninstall.log
 ```
 
-Install re-points any existing button registrations to the installed app. Uninstall removes the button registrations, the "open on connect" autostart entry and the files. A newer version installed over an older one replaces it. Settings in `%APPDATA%` are kept.
+Install sets up the scanner button handlers (Scan, Copy, Share) for the installed app, even with the scanner unplugged; if the HP driver is not installed yet, use the Config tab afterwards. Uninstall removes the button registrations, the "open on connect" autostart entry and the files. A newer version installed over an older one replaces it. Settings in `%APPDATA%` are kept.
 
 ## Documentation
 

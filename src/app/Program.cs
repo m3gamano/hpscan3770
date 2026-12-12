@@ -57,9 +57,9 @@ namespace HpScanApp
                 return Wia.UnregisterAll();
             }
 
-            if (args.Contains("--retarget"))
+            if (args.Contains("--install-handlers"))
             {
-                return Wia.Retarget();
+                return Wia.InstallHandlers();
             }
 
             if (args.Contains("--watch"))
