@@ -53,6 +53,9 @@ namespace HpScanApp
         // Device class key of the imaging devices ({6BDD1FC6-...} is GUID_DEVCLASS_IMAGE); each device is a numbered subkey.
         private const string ScannerClass = @"SYSTEM\CurrentControlSet\Control\Class\{6BDD1FC6-810F-11D0-BEC7-08002BE2092F}";
 
+        // Test registrations may only live under this HKCU key (see Root).
+        private const string TestRootPrefix = @"Software\hpscan-test";
+
         // Length of "--event " in a handler command line.
         private const int EventArgLength = 8;
 
@@ -124,7 +127,7 @@ namespace HpScanApp
                     {
                         if (!string.Equals(ExeOf(cmdline), self, StringComparison.OrdinalIgnoreCase))
                         {
-                            eventKey.DeleteSubKeyTree(handlerName, false);
+                            DeleteHandler(eventKey, handlerName);
                             Log.Write("removed other copy's handler " + cmdline);
                         }
                     });
@@ -138,6 +141,8 @@ namespace HpScanApp
                 {
                     string name = "HP Scanjet 3770 " + Titles[button];
                     string description = "HP Scanjet 3770 app: " + Titles[button] + " button";
+                    // Windows would otherwise keep pointing the event's default at the handler about to vanish.
+                    ForEachButtonHandler(button, ReleaseDefault);
                     try
                     {
                         deviceManager.UnregisterPersistentEvent(Cmd(button), name, description, "", Events[button], deviceId);
@@ -152,6 +157,9 @@ namespace HpScanApp
                         deviceManager.RegisterPersistentEvent(
                             Cmd(button), name, description, Application.ExecutablePath + ",0", Events[button], deviceId);
                         Log.Write("registered " + button + " -> " + Cmd(button));
+
+                        // With several handlers registered Windows asks which to run, unless DefaultHandler names one.
+                        ForEachButtonHandler(button, MakeDefault);
                     }
                     else
                     {
@@ -182,7 +190,7 @@ namespace HpScanApp
             {
                 foreach (string keyPath in EventKeyPaths())
                 {
-                    using (RegistryKey eventKey = Registry.LocalMachine.OpenSubKey(keyPath))
+                    using (RegistryKey eventKey = Root.OpenSubKey(keyPath))
                     {
                         if (eventKey == null)
                         {
@@ -234,7 +242,7 @@ namespace HpScanApp
             StringBuilder sb = new StringBuilder();
             try
             {
-                using (RegistryKey events = Registry.LocalMachine.OpenSubKey(EventsKey))
+                using (RegistryKey events = Root.OpenSubKey(EventsKey))
                 {
                     if (events == null)
                     {
@@ -292,7 +300,7 @@ namespace HpScanApp
             {
                 int removed = EachOurs(delegate(RegistryKey eventKey, string handlerName, string cmdline)
                 {
-                    eventKey.DeleteSubKeyTree(handlerName, false);
+                    DeleteHandler(eventKey, handlerName);
                 });
                 Log.Write("unregister-all: removed " + removed);
                 return 0;
@@ -311,7 +319,7 @@ namespace HpScanApp
             try
             {
                 string exe = Application.ExecutablePath;
-                HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                Dictionary<string, string> seen = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 int count = EachOurs(delegate(RegistryKey eventKey, string handlerName, string cmdline)
                 {
                     int at = cmdline.IndexOf("--event ", StringComparison.OrdinalIgnoreCase);
@@ -327,11 +335,15 @@ namespace HpScanApp
                     }
 
                     // A second registration of ours for the same button: drop it.
-                    if (!seen.Add(eventKey.Name + "|" + button))
+                    string kept;
+                    if (seen.TryGetValue(eventKey.Name + "|" + button, out kept))
                     {
-                        eventKey.DeleteSubKeyTree(handlerName, false);
+                        // If the duplicate was the default, the kept one takes over (not "Internal", which would show the prompt).
+                        DeleteHandler(eventKey, handlerName, kept);
                         return;
                     }
+
+                    seen[eventKey.Name + "|" + button] = handlerName;
 
                     using (RegistryKey handler = eventKey.OpenSubKey(handlerName, true))
                     {
@@ -421,6 +433,117 @@ namespace HpScanApp
             }
         }
 
+        /// <summary>
+        /// The registry hive the event keys live in: HKLM, or for tests the key named by the HPSCAN_WIA_TEST_ROOT
+        /// environment variable, which must be under HKCU\Software\hpscan-test (so a test can never reach the real keys).
+        /// </summary>
+        private static RegistryKey Root
+        {
+            get
+            {
+                string test = Environment.GetEnvironmentVariable("HPSCAN_WIA_TEST_ROOT");
+                if (string.IsNullOrEmpty(test))
+                {
+                    return Registry.LocalMachine;
+                }
+
+                if (!test.StartsWith(TestRootPrefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException("HPSCAN_WIA_TEST_ROOT must start with " + TestRootPrefix);
+                }
+
+                return Registry.CurrentUser.CreateSubKey(test);
+            }
+        }
+
+        /// <summary>Calls act(eventKey, handlerName) for this exe's handler of the button in every device/global event key of the button's GUID.</summary>
+        private static void ForEachButtonHandler(string button, Action<RegistryKey, string> act)
+        {
+            string mine = Cmd(button);
+            foreach (string keyPath in EventKeyPaths())
+            {
+                using (RegistryKey eventKey = Root.OpenSubKey(keyPath, true))
+                {
+                    if (eventKey == null)
+                    {
+                        continue;
+                    }
+
+                    string guid = eventKey.GetValue("GUID") as string;
+                    if (guid == null || !string.Equals(guid, Events[button], StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    foreach (string handlerName in eventKey.GetSubKeyNames())
+                    {
+                        string cmd;
+                        using (RegistryKey handler = eventKey.OpenSubKey(handlerName))
+                        {
+                            cmd = handler == null ? "" : handler.GetValue("Cmdline") as string ?? "";
+                        }
+
+                        if (string.Equals(cmd, mine, StringComparison.OrdinalIgnoreCase))
+                        {
+                            act(eventKey, handlerName);
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>Makes the handler the event's DefaultHandler, so Windows runs it without the "choose a program" prompt.</summary>
+        private static void MakeDefault(RegistryKey eventKey, string handlerName)
+        {
+            eventKey.SetValue("DefaultHandler", handlerName);
+            Log.Write("default handler of " + eventKey.Name + " -> " + handlerName);
+        }
+
+        /// <summary>
+        /// If the event's DefaultHandler is the given handler (about to be removed), hands the default back to the
+        /// "Internal" handler of that event key (the driver's own prompt), or deletes the value when there is none.
+        /// </summary>
+        private static void ReleaseDefault(RegistryKey eventKey, string handlerName)
+        {
+            string current = eventKey.GetValue("DefaultHandler") as string;
+            if (!string.Equals(current, handlerName, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            // Found by its Name, not by the GUID HP's driver happens to use.
+            foreach (string other in eventKey.GetSubKeyNames())
+            {
+                using (RegistryKey handler = eventKey.OpenSubKey(other))
+                {
+                    if (handler != null && string.Equals(handler.GetValue("Name") as string, "Internal", StringComparison.OrdinalIgnoreCase))
+                    {
+                        eventKey.SetValue("DefaultHandler", other);
+                        Log.Write("default handler of " + eventKey.Name + " -> Internal " + other);
+                        return;
+                    }
+                }
+            }
+
+            eventKey.DeleteValue("DefaultHandler", false);
+            Log.Write("default handler of " + eventKey.Name + " removed");
+        }
+
+        /// <summary>Deletes a handler subkey, first fixing the event's DefaultHandler if it pointed at it (to newDefault if given, else see <see cref="ReleaseDefault"/>).</summary>
+        private static void DeleteHandler(RegistryKey eventKey, string handlerName, string newDefault = null)
+        {
+            if (newDefault != null && string.Equals(eventKey.GetValue("DefaultHandler") as string, handlerName, StringComparison.OrdinalIgnoreCase))
+            {
+                MakeDefault(eventKey, newDefault);
+            }
+            else
+            {
+                ReleaseDefault(eventKey, handlerName);
+            }
+
+            eventKey.DeleteSubKeyTree(handlerName, false);
+        }
+
         /// <summary>The command line Windows runs for a button: this exe with --event &lt;button&gt;.</summary>
         private static string Cmd(string button)
         {
@@ -469,7 +592,7 @@ namespace HpScanApp
         private static List<string> EventKeyPaths()
         {
             List<string> paths = new List<string>();
-            using (RegistryKey global = Registry.LocalMachine.OpenSubKey(EventsKey))
+            using (RegistryKey global = Root.OpenSubKey(EventsKey))
             {
                 if (global != null)
                 {
@@ -480,7 +603,7 @@ namespace HpScanApp
                 }
             }
 
-            using (RegistryKey deviceClass = Registry.LocalMachine.OpenSubKey(ScannerClass))
+            using (RegistryKey deviceClass = Root.OpenSubKey(ScannerClass))
             {
                 if (deviceClass != null)
                 {
@@ -489,7 +612,7 @@ namespace HpScanApp
                         string eventsPath = ScannerClass + "\\" + device + "\\Events";
                         try
                         {
-                            using (RegistryKey events = Registry.LocalMachine.OpenSubKey(eventsPath))
+                            using (RegistryKey events = Root.OpenSubKey(eventsPath))
                             {
                                 if (events != null)
                                 {
@@ -524,7 +647,7 @@ namespace HpScanApp
             int count = 0;
             foreach (string keyPath in EventKeyPaths())
             {
-                using (RegistryKey eventKey = Registry.LocalMachine.OpenSubKey(keyPath, true))
+                using (RegistryKey eventKey = Root.OpenSubKey(keyPath, true))
                 {
                     if (eventKey == null)
                     {

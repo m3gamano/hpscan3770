@@ -6,7 +6,7 @@
 |---|---|
 | no arguments | The window "HP Scanjet 3770" |
 | `--event scan\|copy\|share` | Handler Windows runs on a button press (it appends `/StiDevice:.. /StiEvent:..`). `--dry-run`: only logs what it would do, never scans, prints or opens |
-| `--register` / `--unregister` | WIA persistent events for the buttons (needs admin; the Config tab starts it via runas) |
+| `--register` / `--unregister` | WIA persistent events for the buttons (needs admin; the Config tab starts it via runas). Registering also sets the event key's `DefaultHandler` to this app's handler, so Windows does not ask which program to run; unregistering puts back the driver's "Internal" handler (or removes the value) |
 | `--watch` | Per-user background watcher: opens (or raises) the app when the scanner is plugged in (USB `VID_03F0&PID_2505`). Exits at once if "Open this app when the scanner is connected" is off |
 | `--cleanup` | Removes the autostart value and stops the watcher |
 | `--unregister-all` / `--retarget` | Installer helpers (admin): remove every button registration of this app / point the existing ones at this exe |
